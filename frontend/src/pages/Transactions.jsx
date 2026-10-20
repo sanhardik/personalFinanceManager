@@ -308,9 +308,7 @@ export default function Transactions() {
   const [delta, setDelta] = useState(null);
   const deltaTimer = useRef(null);
 
-  const { sort, onSort: _onSort } = useSortable('tx_date', 'desc');
-  const [userSorted, setUserSorted] = useState(false);
-  const onSort = useCallback((col) => { _onSort(col); setUserSorted(true); }, [_onSort]);
+  const { sort, onSort } = useSortable('tx_date', 'desc');
 
   const [editingCategoryTxId, setEditingCategoryTxId] = useState(null);
   const [awaitingTransferAccount, setAwaitingTransferAccount] = useState(false);
@@ -344,7 +342,6 @@ export default function Transactions() {
         dateTo: dateTo || undefined,
         sortBy: sort.column,
         sortDir: sort.dir,
-        uncategorisedFirst: !userSorted,
         page,
       });
       setTransactions(data.items);
@@ -354,7 +351,7 @@ export default function Transactions() {
     } finally {
       setLoading(false);
     }
-  }, [accountId, txType, searchDebounce, categoryFilter, dateFrom, dateTo, sort, userSorted]);
+  }, [accountId, txType, searchDebounce, categoryFilter, dateFrom, dateTo, sort]);
 
   useEffect(() => { loadTransactions(1); }, [loadTransactions]);
 

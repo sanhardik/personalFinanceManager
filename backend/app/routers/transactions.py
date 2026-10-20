@@ -60,7 +60,6 @@ async def list_transactions(
     date_to: date | None = Query(default=None, description="Filter to date (inclusive) YYYY-MM-DD"),
     sort_by: str = Query(default="tx_date", pattern="^(tx_date|tx_amount|tx_desc|tx_type|category)$"),
     sort_dir: str = Query(default="desc", pattern="^(asc|desc)$"),
-    uncategorised_first: bool = Query(default=True, description="Pin uncategorised rows to top"),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
@@ -130,11 +129,7 @@ async def list_transactions(
         secondary_order = asc(col_map[sort_by]) if sort_dir == "asc" else desc(col_map[sort_by])
 
     offset = (page - 1) * per_page
-    order_clauses = []
-    if uncategorised_first:
-        order_clauses.append(asc(Transaction.is_categorised))
-    order_clauses.extend([secondary_order, desc(Transaction.id)])
-    stmt = stmt.order_by(*order_clauses)
+    stmt = stmt.order_by(secondary_order, desc(Transaction.id))
     stmt = stmt.offset(offset).limit(per_page)
 
     result = await db.execute(stmt)
