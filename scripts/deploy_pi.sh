@@ -4,7 +4,7 @@
 #   ./scripts/deploy_pi.sh --load-exposure also load the draft exposure CSVs (needs_review) on the Pi
 set -euo pipefail
 
-PI="${PI:-hardik@sanghaviPi}"
+PI="${PI:-hardik@sanghaviPi.local}"
 BRANCH="${BRANCH:-feat/world-rules}"
 PI_URL="http://${PI#*@}"
 
