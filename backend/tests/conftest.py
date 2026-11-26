@@ -135,6 +135,10 @@ async def truncate_data(test_session_factory, setup_test_database):
     """Truncate transactions, accounts, rules, and suggested_rules before each test."""
     async with test_session_factory() as session:
         await session.execute(text("DELETE FROM suggested_rules"))
+        await session.execute(text("DELETE FROM rule_country_exposure"))
+        await session.execute(text("DELETE FROM country_indicators"))
+        await session.execute(text("DELETE FROM country_profiles"))
+        await session.execute(text("DELETE FROM sws_snapshots"))
         await session.execute(text("DELETE FROM stock_valuations"))
         await session.execute(text("DELETE FROM stock_trades"))
         await session.execute(text("DELETE FROM lending_loans"))

@@ -24,6 +24,7 @@ import Investments from './pages/Investments';
 import Lending from './pages/Lending';
 import Loans from './pages/Loans';
 import Assets from './pages/Assets';
+import WorldRules from './pages/WorldRules';
 import SettingsPage from './pages/SettingsPage';
 
 function App() {
@@ -44,6 +45,7 @@ function App() {
           <Route path="lending" element={<Lending />} />
           <Route path="loans" element={<Loans />} />
           <Route path="assets" element={<Assets />} />
+          <Route path="world-rules" element={<WorldRules />} />
           <Route path="upload" element={<UploadCSV />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

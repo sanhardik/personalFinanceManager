@@ -44,6 +44,7 @@ from app.routers.loans import router as loans_router
 from app.routers.rules import router as rules_router
 from app.routers.transactions import router as transactions_router
 from app.routers.upload import router as upload_router
+from app.routers.world_rules import router as world_rules_router
 from app.services.seed import seed_default_categories, seed_default_rules
 
 logger = logging.getLogger(__name__)
@@ -349,6 +350,7 @@ app.include_router(investments_router,  prefix="/api")
 app.include_router(lending_router,      prefix="/api")
 app.include_router(loans_router,        prefix="/api")
 app.include_router(rules_router,        prefix="/api")
+app.include_router(world_rules_router,  prefix="/api")
 app.include_router(transactions_router, prefix="/api")
 app.include_router(upload_router,       prefix="/api")
 

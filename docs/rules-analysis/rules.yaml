@@ -1,0 +1,271 @@
+# rules.yaml - v0.3 (book-only tests). No invented scores, bands, weights or adjustments.
+# Source of truth: Ruchir Sharma, "The 10 Rules of Successful Nations" (2016).
+# Every test below cites the book text (line numbers refer to source/10-rules-of-successful-nations.txt,
+# a local, git-ignored copy). v0.2 (scored, with `proposed` numbers) is kept as rules.v0.2-scored.bak.yaml.
+#
+# A test returns one of:
+#   ok      the book's danger test is not tripped (NOT a buy signal; the book says most tests are necessary, never sufficient)
+#   warning the book flags this condition as a risk or a weaker outlook
+#   fail    the book's strongest evidence of trouble (worst historical outcomes)
+#   info    context from the book that is shown but does not change the result
+# Thresholds are the book's own heuristics and base rates, not laws, and the book is from 2016.
+
+meta:
+  version: 0.3
+  result_levels: [ok, warning, fail, info]
+  aggregate: flagged_revenue_share
+  help:
+    result_levels: "Each rule runs the tests the book describes and gives each country ok, warning or fail. There are no 0-10 scores: the book gives tests and base rates, not scores."
+    aggregate: "For each rule, the share of a holding's revenue earned in countries showing warning or fail. The summary is how many of the 10 rules show flagged exposure. There is no combined score and no rule weights, because the book does not rank the rules."
+    flags: "Trim/hold/add flags are signals from these book tests and changes in them, not financial advice."
+  evidence_by_rule:
+    population: quantitative
+    politics: qualitative
+    inequality: quantitative
+    state_power: quantitative
+    geography: quantitative
+    investment: quantitative
+    inflation: quantitative
+    currency: quantitative
+    debt: quantitative
+    hype: qualitative
+  caveats:
+    - "The book is from 2016; thresholds are the author's heuristics and base rates, not laws."
+    - "Most tests are necessary conditions, not sufficient ones (e.g. a 2%+ workforce boom led to 6% growth only a quarter of the time)."
+    - "Politics and Hype are qualitative judgments; the book's evidence for Politics is emerging-market only."
+    - "Most inputs update annually or quarterly; daily runs report changes and flags."
+    - "Flags are signals from book tests, not financial advice."
+
+rules:
+
+  - id: population
+    chapter: 1
+    name: Watch the workers
+    help:
+      summary: "Countries grow faster when more people are entering the workforce. Working-age growth of 2%+ a year accompanied three in four of the long booms, but it is a necessary condition, not a guarantee."
+      how_scored: "A country is ok if working-age (15-64) population growth is 2%+ a year, warning below 2%, fail if the workforce is shrinking. A rising dependency ratio is also a warning."
+      stock_impact: "Revenue in countries with shrinking or slow-growing workforces (for example Japan, Germany, China) is flagged."
+      watch: "Annual data, so this moves slowly. Immigration, women and retirees entering work can offset slow natural growth."
+    idea: "Growth = workforce growth + productivity. The 2% test is necessary, never sufficient."
+    indicators:
+      - {key: working_age_growth, desc: "Growth of the 15-64 population, % per year", source: "UN WPP / World Bank", cadence: annual}
+      - {key: dependency_ratio, desc: "Non-working (under 15 and over 64) relative to working-age people; rising means fewer workers per dependent", source: "UN WPP", cadence: annual}
+    tests:
+      - {id: pop_2pct, when: "working_age_growth >= 2.0", result: ok, meaning: "Necessary condition for a long boom is met. Not sufficient.", evidence: "56 postwar cases of 6%+ growth for a decade: in 3 of 4, working-age growth averaged 2%+. But over 60% of 698 cases had 2%+ and only a quarter of those reached 6% GDP growth.", ref: "l.469-476, 495-508"}
+      - {id: pop_below_2, when: "0 <= working_age_growth < 2.0", result: warning, meaning: "A long economic boom is not likely.", evidence: "Book: if working-age growth is not above 2%, the country is not likely to enjoy a long boom.", ref: "l.473-476"}
+      - {id: pop_shrinking, when: "working_age_growth < 0", result: fail, meaning: "Rapid growth is unlikely.", evidence: "Only 38 of 698 cases had a shrinking workforce for a decade; average GDP growth 1.5%; only 3 reached 6% (Portugal, Georgia, Belarus, all special cases).", ref: "l.530-540"}
+      - {id: pop_dependency, when: "dependency_ratio is rising", result: warning, meaning: "Fewer workers available to support dependents.", evidence: "China's GDP growth peaked in 2010, the year its dependency ratio bottomed out.", ref: "l.687-712"}
+    context:
+      - {note: "Workforce-widening policies (immigrants, women, retirees entering work) can offset slow natural growth; baby bonuses are rarely effective.", ref: "l.461, 577-579, 620-650, 718-722, 725"}
+      - {note: "Replacement fertility is about 2.1 births per woman.", ref: "l.558-559"}
+
+  - id: politics
+    chapter: 2
+    name: Back the reformer
+    help:
+      summary: "Reform tends to follow crisis and complacency follows boom. Fresh leaders, with a mass base, are more likely to deliver reform than leaders who have been in power for years."
+      how_scored: "Emerging markets only. Warning when the leader has held power beyond about 43 months, or when protests target an aging regime. No test applies to developed markets."
+      stock_impact: "Revenue in emerging countries with aging regimes is flagged."
+      watch: "Qualitative, judged from cited news. The book's evidence is emerging-market only."
+    idea: "Crisis breeds reform, reform breeds boom, boom breeds complacency."
+    indicators:
+      - {key: leader_tenure_months, desc: "Months the current leader has held power", source: "Cowork assessment with cited news", cadence: monthly}
+      - {key: regime_aging_protests, desc: "Protests aimed at a long-serving regime", source: "Cowork assessment with cited news", cadence: monthly}
+    tests:
+      - {id: pol_tenure, when: "emerging market and leader in power beyond ~43 months", result: warning, meaning: "The market boost from a new leader tends to fade.", evidence: "For 39 leaders who lasted 5+ years, stocks beat the emerging average by about 20% in the first 43 months (80% of that in the first 24), then moved sideways.", ref: "l.1046-1058"}
+      - {id: pol_aging, when: "emerging market and protests target an aging regime", result: warning, meaning: "Aging regimes are the targets of unrest.", evidence: "Every one of the protests in the cited wave targeted an aging regime; average tenure of ruling parties in the 20 big emerging nations doubled from 4 to 8 years between 2003 and 2013.", ref: "l.1028-1034"}
+    context:
+      - {note: "Probability of successful reform is higher under fresh leaders, mass-based leaders and democratic leaders.", ref: "l.882-887"}
+      - {note: "Autocrats are no more likely to produce long runs of strong growth (124 decade-long 5%+ cases: 64 democratic, 60 authoritarian), and stagnation under autocrats is common.", ref: "l.1179-1190"}
+      - {note: "No clear link between aging regimes and stock returns in developed countries; this test is not applied to them.", ref: "l.1060-1066"}
+
+  - id: inequality
+    chapter: 3
+    name: Beware bad billionaires
+    help:
+      summary: "Billionaire wealth far above the peer average of about 10% of GDP, especially from rent-seeking industries, is a bad sign. Very low wealth can also signal weak entrepreneurship (Japan)."
+      how_scored: "Fail above 15% of GDP. Warning when wealth comes from rent-seeking industries (construction, real estate, gambling, mining, steel, aluminum, oil, gas, other commodities) or is heavily inherited."
+      stock_impact: "Revenue in countries with outsized or rent-seeking billionaire wealth is flagged."
+      watch: "Annual data (Forbes billionaire list), so this moves slowly."
+    idea: "Billionaire wealth relative to GDP, and where it comes from."
+    indicators:
+      - {key: billionaire_wealth_pct_gdp, desc: "Total billionaire wealth / GDP", source: "Forbes + World Bank", cadence: annual}
+      - {key: rent_seeking_share, desc: "Share of billionaire wealth from construction, real estate, gambling, mining, steel, aluminum, oil, gas, other commodities", source: "Forbes", cadence: annual}
+      - {key: inherited_share, desc: "Share of billionaire wealth that is inherited", source: "Forbes", cadence: annual}
+    tests:
+      - {id: ineq_outlier, when: "billionaire_wealth_pct_gdp > 15", result: fail, meaning: "Significant outlier versus peers.", evidence: "Billionaire wealth averaged about 10% of GDP in developed and large emerging economies in the 2010s; above 15% is a significant outlier.", ref: "l.1460-1461"}
+      - {id: ineq_rent, when: "wealth comes mainly from rent-seeking industries", result: warning, meaning: "Only 'good billionaires' outside rent-seeking sectors are a favorable sign.", evidence: "Rent-seeking: construction, real estate, gambling, mining, steel, aluminum, oil, gas and other commodities.", ref: "l.1520-1526"}
+      - {id: ineq_inherited, when: "wealth is heavily inherited", result: warning, meaning: "Heavy family wealth is generally a bad sign, though the source matters.", evidence: "Low inherited wealth in Britain and the US reflects strong competition; blood ties are not always the enemy of clean governance.", ref: "l.1639-1660"}
+    context:
+      - {note: "Around 5% of GDP or less (for example Poland, South Korea) is not large enough to be a target for serious unrest.", ref: "l.1502-1506"}
+      - {note: "Very low inequality can also slow growth: Japan's billionaire class may be too small (akubyodo, 'bad egalitarianism').", ref: "l.1510-1517"}
+      - {note: "Healthy economies generate billionaires, preferably good ones, near the 10% average.", ref: "l.5194-5198"}
+
+  - id: state_power
+    chapter: 4
+    name: Right-sized state
+    help:
+      summary: "The size and direction of government matter. A state that is bloated, growing, and steering bank loans and subsidies hurts growth, but a state too small to collect taxes and keep order is also a problem."
+      how_scored: "Warning for spending well above the norm for its income class, a deficit above 3% of GDP, state banks holding 45%+ of assets, or energy subsidies above 10% of GDP. Also a warning when a state is too small to collect taxes (Mexico-type)."
+      stock_impact: "Revenue in countries with bloated or undersized states is flagged."
+      watch: "Reported spending can understate the real figure (the book cites Russia). Annual data."
+    idea: "Neither too big nor too small; look at whether the state is crowding out business."
+    indicators:
+      - {key: gov_spending_pct_gdp, desc: "Government spending / GDP", source: "IMF WEO", cadence: annual}
+      - {key: spending_vs_income_class, desc: "Spending relative to the average for its income class", source: "IMF + World Bank", cadence: annual}
+      - {key: deficit_pct_gdp, desc: "Budget deficit / GDP", source: "IMF WEO", cadence: annual}
+      - {key: state_bank_share, desc: "State share of bank assets", source: "World Bank", cadence: annual}
+      - {key: energy_subsidies_pct_gdp, desc: "Energy subsidies / GDP", source: "IMF", cadence: annual}
+      - {key: tax_pct_gdp, desc: "Tax revenue / GDP", source: "IMF", cadence: annual}
+    tests:
+      - {id: state_bloat, when: "spending well above the norm for its income class", result: warning, meaning: "The state is bloated.", evidence: "France spends 56% of GDP, 18 points above the 39% developed-country average, the biggest gap in the world. Brazil, Venezuela and Argentina are named as bloated.", ref: "l.1779-1783, 1872-1876"}
+      - {id: state_small, when: "spending below the norm because the state cannot collect taxes or keep order", result: warning, meaning: "The state is too small to support commerce.", evidence: "Mexico spends 25% of GDP, 7 points below its income class, and collects taxes of about 16% of GDP.", ref: "l.1872-1890"}
+      - {id: state_deficit, when: "budget deficit > 3% of GDP", result: warning, meaning: "Economists' rule of thumb for a threat to growth; the book's own approach is more holistic.", evidence: "In 2018 the emerging-world average deficit reached 3% of GDP, 'a level that often foretells serious budget problems'.", ref: "l.1752-1754, 2017-2019"}
+      - {id: state_banks, when: "state share of bank assets >= 45%", result: warning, meaning: "Banks steered to state companies.", evidence: "45% or more in Thailand, Brazil and China; 60% or more in Malaysia, India and Russia.", ref: "l.2040-2043"}
+      - {id: state_energy_subsidies, when: "energy subsidies > 10% of GDP", result: warning, meaning: "Subsidies drain the treasury and discourage investment.", evidence: "Over 10% of GDP in six countries: Uzbekistan, Turkmenistan, Iraq, Iran, Saudi Arabia, Egypt.", ref: "l.2074-2079"}
+      - {id: state_growing, when: "government share of the economy is rising", result: warning, meaning: "Many countries are raising the state share, steering loans and subsidies.", evidence: "Book describes the trend of raising government share, steering bank loans to state companies and subsidizing cheap gas.", ref: "l.2200-2206"}
+    context:
+      - {note: "East Asian miracle economies kept spending around 20% of GDP or less; Taiwan spends 18%, half the norm for its income class.", ref: "l.1855-1861"}
+
+  - id: geography
+    chapter: 5
+    name: Location, openness, spread
+    help:
+      summary: "Nations on trade routes that trade widely, and that spread growth beyond one dominant city, tend to do well. Closed and commodity-reliant economies tend to lag."
+      how_scored: "Ok when trade is 60%+ of GDP (the emerging-nation average). Warning when trade is below 40% of GDP, except very large domestic markets (China, India, Indonesia) which the book explains separately. Warning when the largest city is far more than three times the second city in a midsize nation."
+      stock_impact: "Revenue in closed or commodity-reliant economies is flagged."
+      watch: "Annual data."
+    idea: "Trade routes, openness and the spread of growth beyond big cities."
+    indicators:
+      - {key: trade_pct_gdp, desc: "Exports + imports / GDP", source: "World Bank", cadence: annual}
+      - {key: commodity_dependence, desc: "Commodity share of exports", source: "UN Comtrade", cadence: annual}
+      - {key: city_ratio, desc: "Population of the largest city / second-largest city (midsize nations)", source: "UN Urbanization", cadence: annual}
+    tests:
+      - {id: geo_open, when: "trade_pct_gdp >= 60", result: ok, meaning: "At or above the emerging-nation average; countries well above are export manufacturers.", evidence: "Trade is about 60% of GDP on average among the largest emerging nations; leaders include the Czech Republic, Vietnam, Malaysia, Thailand.", ref: "l.2281-2284"}
+      - {id: geo_closed_commodity, when: "trade_pct_gdp < 40 and commodity economy", result: warning, meaning: "Closed and protective.", evidence: "Commodity economies such as Nigeria, Iran and Peru have a history of protecting themselves; Brazil, large and commodity-based, is the most closed at about 20%.", ref: "l.2284-2295"}
+      - {id: geo_city, when: "midsize nation with largest city far more than 3x the second city", result: warning, meaning: "Risk of Thai-style regional conflict.", evidence: "Typical ratio is about 3:1 (Japan, South Korea, Taiwan); ten of twenty midsize emerging economies look out of balance.", ref: "l.2481-2490"}
+    context:
+      - {note: "Low trade is explained, not penalized, for populous countries with large domestic markets (China, India, Indonesia).", ref: "l.2284-2288"}
+
+  - id: investment
+    chapter: 6
+    name: Investment boom, and what it funds
+    help:
+      summary: "Investment is the best indicator of change. Emerging economies investing 25-35% of GDP and rising tend to boom. The warnings are investment of 20% or less and falling, or a peak above 30% (or 40%) followed by a decline."
+      how_scored: "Emerging markets: ok at 25-35% of GDP and rising; warning above 40% or after a peak above 30% and falling; fail at 20% or less and falling or after a peak above 40% and falling. Developed markets: the direction matters more than the level."
+      stock_impact: "Revenue in countries with investment hangovers or weak investment is flagged."
+      watch: "Annual data. Where the money goes (factories, technology versus real estate, commodities) matters."
+    idea: "Level and direction matter; quality (factories and exports versus real estate and commodities) matters."
+    indicators:
+      - {key: investment_pct_gdp, desc: "Gross fixed capital formation / GDP", source: "World Bank / IMF", cadence: annual}
+      - {key: investment_trend, desc: "Direction of the investment share", source: "IMF", cadence: annual}
+      - {key: investment_peak, desc: "Peak investment share and whether it is now falling", source: "IMF", cadence: annual}
+    tests:
+      - {id: inv_sweet_spot, when: "emerging market and 25 <= investment_pct_gdp <= 35 and rising", result: ok, meaning: "The sustainable sweet spot for growth.", evidence: "Economies are in a strong position to grow rapidly when investment is roughly 25-35% of GDP and rising.", ref: "l.2728-2732, 3232-3235"}
+      - {id: inv_low, when: "emerging market and investment_pct_gdp <= 20 and falling", result: fail, meaning: "Weak prospects: shortages and gridlock.", evidence: "Investment below 20% of GDP foretells shortages and gridlock (Brazil, Mexico, Nigeria named).", ref: "l.2730-2734, 3232-3233"}
+      - {id: inv_excess, when: "investment_pct_gdp > 40", result: warning, meaning: "Excessive and often presages a serious slowdown.", evidence: "Above 40% of GDP is excessive and often presages a serious slowdown.", ref: "l.3233-3234"}
+      - {id: inv_peak30, when: "investment peaked above 30% of GDP and is falling", result: warning, meaning: "Tends to keep falling; growth slows.", evidence: "After a peak above 30% and a decline, investment tends to keep falling and growth slows by a third, on average, over the next five years.", ref: "l.3144-3152"}
+      - {id: inv_peak40, when: "investment peaked above 40% of GDP and is falling", result: fail, meaning: "Longer backlog of unnecessary projects.", evidence: "Growth slows by about half over the next five years; only ten postwar countries have reached this peak.", ref: "l.3152-3155"}
+      - {id: inv_dev_rising, when: "developed market and investment is rising", result: ok, meaning: "Direction matters more than level in developed economies; strong growth is almost always a good sign.", evidence: "Developed economies invest less because infrastructure is built; the book tracks whether the share is rising or falling.", ref: "l.2744-2750"}
+      - {id: inv_dev_falling, when: "developed market and investment is falling", result: warning, meaning: "Direction matters more than level.", evidence: "Same passage: rising or falling is the test in developed economies.", ref: "l.2744-2748"}
+      - {id: inv_quality, when: "investment binge flows to real estate or commodities", result: warning, meaning: "Bad binges often leave trouble.", evidence: "Real estate investment does little for productivity and is often debt-financed; commodity money chases rising prices and evaporates when prices collapse. Good binges fund technology, roads, ports and factories.", ref: "l.2750-2754, 2778-2790"}
+    context:
+      - {note: "Soviet investment at 35% of GDP is an example of misallocation, not a threshold.", ref: "l.2818-2820"}
+
+  - id: inflation
+    chapter: 7
+    name: Calm consumer prices, watch asset prices
+    help:
+      summary: "Low consumer inflation is good; high or rising inflation is the threat. Fast asset-price rises fuelled by credit are the modern warning sign. Deflation is not automatically bad."
+      how_scored: "Warning when inflation is much above about 4% (emerging) or about 2% (developed). Fail when it surges to 20%+. Warning when house prices rise 10%+ a year for two years or after a 15%+ asset price drop."
+      stock_impact: "Revenue in countries with price instability or asset bubbles is flagged."
+      watch: "Monthly CPI, quarterly house prices, daily market drawdowns."
+    idea: "High inflation is almost always a threat to growth; asset bubbles, especially credit-fuelled ones, are the modern warning."
+    indicators:
+      - {key: cpi_yoy, desc: "Consumer price inflation, % yoy", source: "IMF / national", cadence: monthly}
+      - {key: house_price_yoy, desc: "Home price growth, % yoy", source: "BIS / national", cadence: quarterly}
+      - {key: asset_drawdown, desc: "Fall of 15%+ in stock or home prices after a surge above trend", source: "market data", cadence: daily}
+    tests:
+      - {id: infl_benchmark, when: "emerging cpi_yoy much above 4 or developed cpi_yoy much above 2", result: warning, meaning: "Cause for concern.", evidence: "Any emerging nation much above 4% or developed nation much above 2% has cause for concern.", ref: "l.3271-3275"}
+      - {id: infl_surge, when: "cpi_yoy >= 20", result: fail, meaning: "Inflation surges of this size have preceded regime change.", evidence: "In Latin America between 1946 and 1983, 15 governments fell; in 13 the change followed inflation of 20% or more.", ref: "l.3379-3384"}
+      - {id: infl_house, when: "house_price_yoy >= 10 for two years", result: warning, meaning: "Typical growth is about 5%; this pace has preceded financial distress.", evidence: "The IMF found home price growth speeds to 10-12% in the two years before a period of financial distress (an average, not a trigger).", ref: "l.3629-3631"}
+      - {id: infl_drawdown, when: "stocks or homes fall 15%+ after rising far above trend", result: warning, meaning: "The economy is due to face significant pain.", evidence: "Taylor et al.: a drop of 15% or more after a sharp rise above trend signals significant pain; housing bubbles are rarer than stock bubbles but more likely followed by recession.", ref: "l.3634-3638"}
+    context:
+      - {note: "Bubbles fuelled by debt are much more damaging; a recession after a non-debt bubble leaves the economy 1-1.5% smaller five years later.", ref: "l.3638-3642"}
+      - {note: "BIS found no clear evidence that consumer price deflation is bad or good for growth; high consumer inflation is almost always a threat.", ref: "l.3566-3575"}
+
+  - id: currency
+    chapter: 8
+    name: Prefer cheap currencies
+    help:
+      summary: "Overvalued currencies feed current-account deficits and, eventually, crises. A deficit of 5% of GDP or more for several years is the danger zone."
+      how_scored: "Warning when the current-account deficit averages 2-4% of GDP over five years, or stays above 3% for five years running. Fail at a five-year average deficit of 5%+. Below 3%, a deficit is fine if investment is rising. Currency valuation measures are not used because the book says none works."
+      stock_impact: "Revenue in countries living beyond their means (prone to sharp currency falls) is flagged."
+      watch: "Quarterly data. The book says locals move money out first, which is a qualitative signal."
+    idea: "Large, persistent current-account deficits are the best crisis predictor; valuation measures are unreliable."
+    indicators:
+      - {key: current_account_pct_gdp, desc: "Current account / GDP", source: "IMF / World Bank", cadence: quarterly}
+      - {key: ca_deficit_5y_avg, desc: "Five-year average current-account deficit / GDP", source: "derived", cadence: quarterly}
+      - {key: investment_rising, desc: "Whether investment is rising as a share of GDP", source: "IMF", cadence: annual}
+      - {key: capital_flight, desc: "Locals moving money out of the country", source: "Cowork news / IIF", cadence: monthly}
+    tests:
+      - {id: cur_mild, when: "5-year average deficit between 2 and 4 percent of GDP", result: warning, meaning: "Relatively mild slowdown.", evidence: "A deficit averaging 2-4% of GDP over five years brings a relatively mild slowdown.", ref: "l.3813-3815"}
+      - {id: cur_3pct, when: "deficit above 3% of GDP for five years running", result: warning, meaning: "Serious risk of crisis.", evidence: "Book summary: a deficit above 3% for five years running means serious risk of crisis; post-crisis the 5% rule 'may become a 3% rule'.", ref: "l.3962, 5230-5233"}
+      - {id: cur_danger, when: "5-year average deficit >= 5 percent of GDP", result: fail, meaning: "The danger zone.", evidence: "Shaves about 2.5 points off GDP growth over five years; 40 cases: 85% had a major slowdown and 80% a crisis of some kind.", ref: "l.3815-3825"}
+      - {id: cur_flight, when: "locals are moving money out", result: warning, meaning: "Locals, not global investors, are first to spot trouble.", evidence: "In most currency crises, locals are the first to spot signs and move their money.", ref: "l.4020, 5230-5236"}
+    context:
+      - {note: "Below the 3% threshold, a persistent deficit may not be bad if investment is rising as a share of GDP.", ref: "l.3835-3842"}
+      - {note: "Valuation: 'In valuing currencies, nothing works' (cheap by one measure, expensive by another), so no REER band is used.", ref: "l.3716-3720"}
+      - {note: "Countries with substantial foreign debt, or that do not make exports, gain little from a devaluation.", ref: "l.4139, 4207"}
+      - {note: "Euro members could not devalue; adjustment came through wage and welfare cuts.", ref: "l.4098-4102"}
+
+  - id: debt
+    chapter: 9
+    name: Watch the private-credit pace
+    help:
+      summary: "The speed of private-credit growth, not its size, is the best crisis predictor. A 5-year rise of 40+ points of GDP slowed the economy in all 30 cases and ended in a banking crisis in 18."
+      how_scored: "Warning when private credit rises 15+ percentage points of GDP over five years or 25+; fail at 40+. Warning when bank loans exceed 100% of deposits; fail above 120%."
+      stock_impact: "Revenue in countries with credit booms is flagged."
+      watch: "Quarterly BIS data. Government debt usually rises after the trouble starts."
+    idea: "Pace matters more than size. Government debt rises later; the private sector leads."
+    indicators:
+      - {key: private_credit_5y_change_pts, desc: "5-year change in private credit / GDP, percentage points", source: "BIS", cadence: quarterly}
+      - {key: loan_to_deposit, desc: "Bank loans / deposits", source: "central banks", cadence: quarterly}
+    tests:
+      - {id: debt_15, when: "15 <= private_credit_5y_change_pts < 25", result: warning, meaning: "Milder slowdown.", evidence: "If private credit grew by 15 points of GDP over five years, annual GDP growth fell by about 1 point.", ref: "l.4301-4304"}
+      - {id: debt_25, when: "25 <= private_credit_5y_change_pts < 40", result: warning, meaning: "Progressive slowdown.", evidence: "If private credit grew by 25 points, annual GDP growth slowed by a third over the next five years.", ref: "l.4299-4301"}
+      - {id: debt_40, when: "private_credit_5y_change_pts >= 40", result: fail, meaning: "Slowdown in every case.", evidence: "In all 30 cases a slowdown followed; GDP growth fell by more than half on average; 18 cases ended in a financial crisis within five years.", ref: "l.4289-4296"}
+      - {id: debt_ltd100, when: "loan_to_deposit > 100", result: warning, meaning: "Risky zone.", evidence: "Loans above 100% of deposits put the system in a risky zone.", ref: "l.4627-4629"}
+      - {id: debt_ltd120, when: "loan_to_deposit > 120", result: fail, meaning: "Crisis warning.", evidence: "Past 120% the system faces a crisis warning even without foreign funding.", ref: "l.4629-4631"}
+    context:
+      - {note: "Credit growing much slower than the economy for five years can signal recovery ahead, but creditless recoveries are about a third weaker than credit-fuelled ones.", ref: "l.4268-4272, 4663-4664"}
+      - {note: "Government debt plays a role but usually rises after trouble starts in the private sector.", ref: "l.4250-4252, 4348-4353"}
+      - {note: "Loan-to-deposit ratios back under 80% are a sign of repair after a crisis.", ref: "l.4632-4634"}
+
+  - id: hype
+    chapter: 10
+    name: Distrust the darling
+    help:
+      summary: "Nations tend to rise out of the spotlight. Upbeat media coverage often comes late in a boom: upbeat Time covers were followed by a slowdown over five years in 66% of cases. Hatred is not yet a buy signal."
+      how_scored: "Warning when media coverage is glowing, or when consensus forecasts simply extrapolate a boom (booms regress toward a mean growth rate of about 3.5%). Downbeat coverage is shown as context only."
+      stock_impact: "Revenue in countries currently seen as darlings is flagged."
+      watch: "Qualitative and noisy. Judged from cited coverage, so use it as context."
+    idea: "Booms regress to the mean; the next stars emerge after countries fall off the media radar."
+    indicators:
+      - {key: media_tone, desc: "Tone of coverage: glowing, neutral, gloomy, ignored", source: "Cowork news scan with cited headlines", cadence: daily}
+      - {key: forecast_extrapolation, desc: "Whether consensus/IMF forecasts straight-line a boom", source: "IMF WEO", cadence: semiannual}
+    tests:
+      - {id: hype_glowing, when: "coverage of the country is glowing or upbeat", result: warning, meaning: "Optimism tends to come late.", evidence: "Of 122 economic Time covers, 1980-2010: after upbeat covers growth slowed over the next five years in 66% of cases (37 times).", ref: "l.4841-4853"}
+      - {id: hype_extrapolation, when: "consensus forecasts extrapolate the boom", result: warning, meaning: "Booms regress to the mean.", evidence: "Economies tend to regress toward the historic mean GDP growth of about 3.5% (1.8% per capita).", ref: "l.4868-4874"}
+    context:
+      - {note: "After downbeat Time covers, growth picked up in 55% of cases, but hated is not yet a buy: Thai stocks fell another 70% after a 1997 'blood in the streets' purchase; economies turn after the media move on.", ref: "l.4845-4846, 5119-5125, 4795-4800"}
+      - {note: "The Economist is a reverse signal: its optimistic covers (209, 1980-2010) saw growth improve over five years in about two-thirds of cases; its gloomy ones saw growth slow more than half the time.", ref: "l.4861-4864"}
+
+stock_overlay:
+  method: >
+    Per rule, a holding's exposure = sum of revenue weight of the countries whose test result is
+    warning or fail on that rule. The summary is how many of the 10 rules show any flagged exposure.
+    Revenue weights come from the exposure research files (disclosed geographic revenue), reviewed quarterly.
+    No composite score and no rule weights: the book does not rank the rules.
+  etfs: "Look-through to underlying holdings by country revenue exposure."
+  cash_and_gold: "AAA (cash) is not rule-scored. PMGOLD and OOO are tracked as commodities, not country-scored."

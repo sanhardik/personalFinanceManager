@@ -9,7 +9,7 @@ Naming convention:
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Assets ──────────────────────────────────────────────────
@@ -622,3 +622,99 @@ class LendingPortfolioSummary(BaseModel):
     count_active: int
     count_paid_off: int
     count_defaulted: int
+
+
+# ── World Rules (Chunk 14B) ──────────────────────────────────────────────────
+
+class ExposureItem(BaseModel):
+    """One country's share of a security's revenue. XX = rest of world."""
+
+    country_code: str = Field(..., description="ISO 3166-1 alpha-2, e.g. US, AU, CN; XX = rest of world")
+    weight: float = Field(..., gt=0, le=1)
+    source: str | None = Field(default=None, max_length=300)
+    note: str | None = None
+
+    @field_validator("country_code")
+    @classmethod
+    def _country(cls, v: str) -> str:
+        v = v.strip().upper()
+        if len(v) != 2 or not v.isalpha():
+            raise ValueError("country_code must be a 2-letter code")
+        return v
+
+
+class ExposurePut(BaseModel):
+    """Replace a security's full country exposure. Weights must sum to 1.0 (+/-0.01)."""
+
+    security_code: str = Field(..., min_length=1, max_length=40)
+    as_of: date
+    needs_review: bool = False
+    items: list[ExposureItem] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def _check(self):
+        codes = [i.country_code for i in self.items]
+        if len(set(codes)) != len(codes):
+            raise ValueError("duplicate country_code in items")
+        total = sum(i.weight for i in self.items)
+        if abs(total - 1.0) > 0.01:
+            raise ValueError(f"weights must sum to 1.0 (got {total:.4f})")
+        return self
+
+
+class ExposureCountry(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    country_code: str
+    weight: float
+    source: str | None = None
+    note: str | None = None
+
+
+class ExposureHolding(BaseModel):
+    """A holding (or mapped security) with its exposure; countries=[] means unmapped."""
+
+    security_code: str
+    security_name: str | None = None
+    mapped: bool
+    needs_review: bool = False
+    as_of: date | None = None
+    countries: list[ExposureCountry] = []
+
+
+class SwsItem(BaseModel):
+    security_code: str = Field(..., min_length=1, max_length=40)
+    name: str | None = Field(default=None, max_length=200)
+    listing_country: str | None = Field(default=None, min_length=2, max_length=2)
+    sector: str | None = Field(default=None, max_length=100)
+    sws_valuation_score: int | None = Field(default=None, ge=0, le=6)
+    fair_value_gap_pct: float | None = None
+
+
+class SwsIngest(BaseModel):
+    snapshot_date: date
+    items: list[SwsItem] = Field(..., min_length=1)
+
+
+class SwsIngestResult(BaseModel):
+    snapshot_date: date
+    inserted: int
+    updated: int
+    unmapped_exposure: list[str] = []
+
+
+class SwsSnapshotResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    security_code: str
+    snapshot_date: date
+    name: str | None = None
+    listing_country: str | None = None
+    sector: str | None = None
+    sws_valuation_score: int | None = None
+    fair_value_gap_pct: float | None = None
+
+
+class MacroRefreshRequest(BaseModel):
+    """POST /world-rules/macro/refresh body (Chunk 14C). Years default to the last 15."""
+
+    start_year: int | None = None
+    end_year: int | None = None

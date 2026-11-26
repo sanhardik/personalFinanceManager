@@ -36,3 +36,6 @@ git-setup.sh
 Thumbs.db
 # Added by code-review-graph
 .code-review-graph/
+
+# Copyrighted reference text, local use only
+docs/rules-analysis/source/

@@ -72,6 +72,13 @@ Hardik Sanghavi (hardik.sanghavi@permaconn.com). Building a personal finance man
 | 9 | Home Loan Tracking — Assets, Loans pages, loan CSV detection, upload flow | Done |
 | 10 | Superhero CSV ingestion — stock trades, holdings, P&L analytics, ARR | Done |
 | 11 | Open source release — production routing fix, CI, GitHub Pages landing page | Done |
+| 14A | World Rules: extract the 10 Rules of Successful Nations into `docs/rules-analysis/rules.yaml` (v0.3: book-only tests, every test cites the book text; v0.2 scored version kept as backup) | Done |
+| 14B | World Rules: country-exposure + SWS snapshot tables, rules loader, `/api/world-rules/*` | Done (sandbox/SQLite verified; confirm with `./run.sh test` on MariaDB) |
+| 14C | World Rules: World Bank macro fetcher + book-test evaluator + `/api/world-rules/{macro/refresh,countries,flags}` | Done (unit tests verified; DB/endpoint test + live World Bank fetch need confirming on Mac with `./run.sh test`) |
+| 14D | World Rules: portfolio roll-up (`GET /world-rules/portfolio`, equal-weighted until a value source is chosen) | Done (unit tests pass; endpoint test needs MariaDB) |
+| 14E | World Rules React page (`/world-rules`): summary cards, 10 rule cards with help text, holdings heatmap, refresh button | Done (syntax/lint checked; run `npm run build` on Mac to confirm) |
+| 14F | World Rules daily digest: `GET /world-rules/digest` (deterministic text from the flags; no scores or buy/sell calls) | Done (unit tests pass; Cowork email/overlay step not built) |
+| 14G | systemd timer on the Pi: macro refresh then digest | Planned |
 
 ## Chunk 1 — What Was Built (DONE)
 ### Backend (Python FastAPI)
@@ -491,6 +498,27 @@ Superhero's Cash Statement CSV tracks AUD cash account activity (deposits, FX tr
 
 ### Tests (262 passed, 5 skipped — all green)
 
+## Chunk 14 — World Rules (10 Rules of Successful Nations) — IN PROGRESS
+
+Daily portfolio analysis using Ruchir Sharma's 10 Rules: Population, Politics, Inequality, State Power, Geography, Investment, Inflation, Currency, Debt, Hype. **Book is the source of truth (user decision 2026-11-26): no invented scores, bands, weights or adjustments.** Each rule runs the book's own tests per country and returns ok / warning / fail (plus info context). A holding's exposure on a rule = share of its revenue in countries with warning or fail; the summary is how many of the 10 rules show flagged exposure. No composite score and no rule weights (the book does not rank rules).
+
+### Decisions
+- **Canonical rule file**: `docs/rules-analysis/rules.yaml` (v0.3, 41 tests). Each rule has `tests` (when / result ok|warning|fail|info / meaning / evidence / ref to book line numbers) and `context` notes; every number was checked against the book text. Each rule keeps a `help` block (summary, how_scored, stock_impact, watch) for UI tooltips; `meta.help` explains result levels/aggregate/flags; `meta.evidence_by_rule` marks quantitative vs qualitative (Politics, Hype). Backups: `rules.v0.2-scored.bak.yaml`, `rules.v0.1-draft.bak.yaml`. Book text is local only: `docs/rules-analysis/source/` is git-ignored (copyrighted). Loader validates that every test has a ref + evidence and no score/delta. API `/definitions` now returns `result_levels` and `evidence_by_rule` (was `score_scale`, `confidence_by_rule`).
+- **Exposure research files** (draft, user review pending, not yet loaded): `docs/rules-analysis/exposure_research_{asx,us,etf}.csv` (37 securities). Pseudo-country codes `EU`, `AP`, `LA`, `ZZ` stand for regions/unspecified; the book has no equivalent, so country test results for them are still an open decision. BABA, BMY, NBIS added (low/medium confidence, needs_review).
+- **API prefix is `/api/world-rules`** — `/api/rules` is the transaction-categorisation router.
+- **AI split**: app does deterministic scoring (no AI in API layer). Cowork does SWS scrape, news-to-rule tie-in and digest narrative, pushing to the Pi via `POST /api/world-rules/ingest/*`. If the Mac is off the Pi still scores; news section shows "not refreshed".
+- **Pi**: daily job = `systemd` timer (`financeapp-rules.timer` → `.service`, same venv/.env as backend, ~6am Sydney). Keep deps light (requests + SQL, no pandas).
+- **Holdings source**: Superhero trades (positions) + SWS snapshots (valuation). Exposure mapping researched per holding into a reviewed CSV, with source + as-of.
+- Confidence per rule (audit): high Population; medium-high Investment, Debt; medium Politics, Inequality, Geography, Inflation, Currency; medium-low State Power; low Hype. Low-confidence rules count for less in flags. Flags are signals, not financial advice.
+
+### Chunk 14B — What Was Built
+- `app/models.py` — `RuleCountryExposure` (unique security+country; weight; source; as_of; needs_review), `SwsSnapshot` (unique security+date; score 0-6; fair_value_gap_pct). Tables auto-created by `create_all()`.
+- `app/services/world_rules.py` — `load_definitions()` (validated, mtime-cached; `WORLD_RULES_PATH` override), `validate_definitions()`, `normalise_code()` ("NASDAQ:NVDA" → "NVDA").
+- `app/routers/world_rules.py` — `GET /definitions`, `GET|PUT /exposure` (weights must sum to 1.0 ±0.01; unmapped holdings listed with `countries: []`), `POST /ingest/sws` (upsert; reports `unmapped_exposure`), `GET /sws/latest`.
+- `app/schemas.py` — ExposureItem/Put/Holding, SwsIngest/Result/SnapshotResponse. `requirements.txt` — added `PyYAML==6.0.2`. `tests/conftest.py` — truncates the two new tables.
+- Tests: `tests/test_world_rules.py` (31 tests). Verified in sandbox on SQLite: 31 new pass; full suite 319 pass / 24 fail, and the identical 24 fail on pristine HEAD (MariaDB-only SQL such as `date_format` in dashboard/loans/lending). Run `./run.sh test` for the MariaDB result.
+- Pi update: `git pull`, `backend/venv/bin/pip install -r backend/requirements.txt` (adds PyYAML), restart `financeapp-backend`.
+
 ## Deep Memory
 Full glossary, project details, and old DB schema are in the `memory/` directory:
 - `memory/glossary.md` — All acronyms, internal terms, tech stack
@@ -565,3 +593,26 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 2. Use `detect_changes` for code review.
 3. Use `get_affected_flows` to understand impact.
 4. Use `query_graph` pattern="tests_for" to check coverage.
+
+### Chunk 14C — What Was Built
+- `app/models.py` — `CountryProfile` (income_level), `CountryIndicator` (country, key, year, value; unique per triple); conftest `truncate_data` updated.
+- `app/services/macro_fetcher.py` — World Bank client (injectable), 10 indicators, parsers, per-indicator error isolation. Pseudo codes (EU/AP/LA/ZZ) and TW (no WB data) are never fetched.
+- `app/services/country_tests.py` — pure evaluator for 21 of 41 book tests; others report `no_data` (no free source). Operational choices (HIC = developed, 5y rising/falling, 10y peak, strict inflation thresholds) documented in module docstring.
+- Endpoints: `POST /world-rules/macro/refresh`, `GET /world-rules/countries`, `GET /world-rules/flags` (per holding/rule: flagged_share, unscored_share, rules_flagged; no composite score).
+- Tests: `tests/test_country_tests.py` (17 pure tests pass in sandbox; 1 DB endpoint test needs MariaDB).
+- Open: pseudo-codes counted as unscored; World Bank API unreachable from sandbox so live fetch is unverified.
+
+### Chunk 14D — What Was Built
+- `app/services/portfolio_rollup.py` — pure roll-up of per-holding flags: flagged/unscored share per rule, holdings flagged, most-flagged holdings, needs_review list. Equal-weighted unless values are supplied (SWS snapshots store no position value; value source is an open decision).
+- `GET /world-rules/portfolio` — `{summary, holdings}`; each holding carries latest SWS score/fair-value gap as informational context only (not used in flags).
+- Tests: `tests/test_portfolio_rollup.py` (3 pure tests pass); endpoint check added to `test_country_tests.py` (needs MariaDB).
+
+### Chunk 14E — What Was Built
+- `src/api/worldRules.js`, `src/pages/WorldRules.jsx`, route `/world-rules`, sidebar "World Rules" (Globe icon).
+- Page: not-advice banner (from rules.yaml help), 4 summary cards, 10 rule cards (flagged/unscored bar, evidence badge, expandable help: summary / how scored / stock impact / watch), holdings x rules heatmap with row expand showing contributing countries, SWS score, "review" badge, "Refresh macro data" button (POST macro/refresh, 180s timeout), "How to read this" panel with result-level help and caveats.
+- No frontend test framework in the project; verified with esbuild parse + eslint only (Mac `node_modules` binaries do not run in the sandbox).
+
+### Chunk 14F — What Was Built
+- `app/services/digest.py` — `build_digest()` pure function: headline, top 3 rules by flagged revenue, holdings flagged on most rules, needs-review list, mostly-unscored rules, not-advice footer.
+- `GET /world-rules/digest` returns `{as_of, headline, text}` for the email / Cowork overlay.
+- Tests: `tests/test_digest.py` (2 pass in sandbox). Cowork's AI overlay (world-events tie-in) and the email send are not built yet.

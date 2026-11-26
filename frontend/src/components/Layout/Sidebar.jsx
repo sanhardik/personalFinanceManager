@@ -11,6 +11,7 @@ import {
   Home,
   Building2,
   HandCoins,
+  Globe,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,7 @@ const navItems = [
   { to: '/lending', label: 'Lending', icon: HandCoins },
   { to: '/loans', label: 'Loans', icon: Home },
   { to: '/assets', label: 'Assets', icon: Building2 },
+  { to: '/world-rules', label: 'World Rules', icon: Globe },
   { to: '/categories', label: 'Categories', icon: Tags },
   { to: '/rules', label: 'Rules', icon: BookOpen },
   { to: '/upload', label: 'Upload CSV', icon: Upload },
